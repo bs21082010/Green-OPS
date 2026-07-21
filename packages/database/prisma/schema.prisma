@@ -1,0 +1,264 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// ─── Carbon Intensity Grid Data ───────────────────────────────
+model CarbonIntensity {
+  id            String   @id @default(cuid())
+  region        String
+  provider      String   // AWS/AZURE/GCP
+  carbonGperKwh Float
+  renewablePct  Float    // % renewable energy
+  gridSource    String   // "electricityMaps", "watttime", "mock"
+  timestamp     DateTime @default(now())
+
+  @@index([region, timestamp])
+  @@index([provider])
+}
+
+// ─── Cloud Accounts ───────────────────────────────────────────
+model CloudAccount {
+  id            String   @id @default(cuid())
+  provider      String
+  accountId     String
+  accountName   String?
+  environment   String   @default("STAGING")
+  isActive      Boolean  @default(true)
+  lastScanAt    DateTime?
+  createdAt     DateTime @default(now())
+
+  resources     CloudResource[]
+  actions       OptimizationAction[]
+  workloads     WorkloadPlacement[]
+  emissions     EmissionRecord[]
+  carbonBudgets CarbonBudget[]
+
+  @@unique([provider, accountId])
+}
+
+model CloudResource {
+  id              String   @id @default(cuid())
+  externalId      String
+  name            String?
+  provider        String
+  resourceType    String
+  service         String
+  region          String
+  accountId       String
+  cloudAccountId  String
+  cloudAccount    CloudAccount @relation(fields: [cloudAccountId], references: [id])
+  environment     String   @default("UNKNOWN")
+  status          String   @default("RUNNING")
+
+  cpuUtilization  Float?
+  memoryUtilization Float?
+  monthlyCostUsd  Float?
+  carbonKgPerMonth Float?
+  energyKwhPerMonth Float?
+  pue             Float    @default(1.2)
+
+  classification  String   @default("UNKNOWN")
+  wasteScore      Float    @default(0)
+  zombieScore     Float    @default(0)
+  idleScore       Float    @default(0)
+  greenScore      Float    @default(50) // 0-100 sustainability score
+
+  tags            String?
+  regionCarbonIntensity Float?
+  renewableEnergyPct Float?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  optimizations   OptimizationAction[]
+  emissions       EmissionRecord[]
+
+  @@unique([provider, externalId, region])
+  @@index([classification])
+  @@index([greenScore])
+}
+
+// ─── GHG Protocol Emissions Tracking ─────────────────────────
+model EmissionRecord {
+  id            String   @id @default(cuid())
+  resourceId    String?
+  resource      CloudResource? @relation(fields: [resourceId], references: [id])
+  accountId     String
+  account       CloudAccount @relation(fields: [accountId], references: [id])
+  scope         String   // SCOPE_1, SCOPE_2, SCOPE_3
+  category      String   // electricity, cooling, manufacturing, transport, etc.
+  carbonKg      Float
+  energyKwh     Float?
+  region        String
+  source        String   // "cloud_api", "estimated", "reported", "calculated"
+  period        String   // "2026-07"
+  department    String?
+  description   String?
+  timestamp     DateTime @default(now())
+
+  @@index([scope, period])
+  @@index([accountId, period])
+  @@index([department])
+}
+
+// ─── Carbon Budgets ──────────────────────────────────────────
+model CarbonBudget {
+  id            String   @id @default(cuid())
+  accountId     String?
+  account       CloudAccount? @relation(fields: [accountId], references: [id])
+  department    String
+  name          String
+  annualBudgetKg Float
+  currentUsageKg Float    @default(0)
+  alertThresholdPct Float @default(80)
+  period        String   // "2026"
+  isHardLimit   Boolean  @default(false) // hard = block, soft = alert only
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([department, period])
+}
+
+// ─── Workload Placement (Carbon-Aware Scheduling) ─────────────
+model WorkloadPlacement {
+  id            String   @id @default(cuid())
+  accountId     String
+  account       CloudAccount @relation(fields: [accountId], references: [id])
+  workloadName  String
+  workloadType  String   // batch, container, serverless, vm
+  currentRegion String
+  optimalRegion String?
+  currentCarbonKg Float
+  optimalCarbonKg Float?
+  potentialSavingKg Float
+  status        String   @default("ANALYZED") // ANALYZED, MOVED, SKIPPED
+  scheduledMove DateTime?
+  createdAt     DateTime @default(now())
+
+  @@index([status])
+  @@index([currentRegion])
+}
+
+// ─── Optimization Actions ────────────────────────────────────
+model OptimizationAction {
+  id            String   @id @default(cuid())
+  cloudAccountId String
+  account       CloudAccount @relation(fields: [cloudAccountId], references: [id])
+  resourceId    String
+  resource      CloudResource? @relation(fields: [resourceId], references: [id])
+  type          String   // STOP, TERMINATE, DOWNSIZE, RIGHTSIZE, MIGRATE_GREEN, ARCHIVE
+  strategy      String
+  status        String   @default("PENDING")
+  aiDecision    String
+  aiConfidence  Float    @default(0)
+  guardrailCheck String
+  costSavingUsd Float?
+  carbonSavedKg Float?
+  energySavedKwh Float?
+  executedAt    DateTime?
+  createdAt     DateTime @default(now())
+
+  @@index([status])
+  @@index([resourceId])
+}
+
+// ─── Circular Economy (Hardware Lifecycle) ────────────────────
+model HardwareLifecycle {
+  id            String   @id @default(cuid())
+  assetTag      String   @unique
+  name          String
+  category      String
+  manufacturer  String
+  model         String
+  serialNumber  String?
+  purchaseDate  DateTime
+  purchaseCost  Float?
+  estimatedLifespanYears Int @default(4)
+  currentAge    Float    @default(0) // years
+  status        String   @default("ACTIVE") // ACTIVE, REUSED, REFURBISHED, RECYCLED, E_WASTE
+  embodiedCarbonKg Float @default(0) // carbon from manufacturing
+  reuseCount    Int      @default(0)
+  recycledKg    Float    @default(0)
+  eWasteKg      Float    @default(0)
+  department    String?
+  location      String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([status])
+  @@index([category])
+  @@index([department])
+}
+
+// ─── Compliance Reports (CSRD, SEC, TCFD) ────────────────────
+model ComplianceReport {
+  id            String   @id @default(cuid())
+  framework     String   // CSRD, SEC_CLIMATE, TCFD, GRI, CDP
+  period        String   // "2026-Q2", "2026-ANNUAL"
+  title         String
+  summary       String
+  totalScope1Kg Float    @default(0)
+  totalScope2Kg Float    @default(0)
+  totalScope3Kg Float    @default(0)
+  totalCarbonKg Float    @default(0)
+  totalRenewablePct Float @default(0)
+  reductionPct  Float    @default(0) // vs previous period
+  complianceStatus String @default("DRAFT") // DRAFT, READY, SUBMITTED
+  generatedAt   DateTime @default(now())
+  htmlContent   String?
+
+  @@unique([framework, period])
+}
+
+// ─── Green Deployment Gate ────────────────────────────────────
+model DeploymentGate {
+  id            String   @id @default(cuid())
+  projectName   String
+  commitSha     String?
+  branch        String?
+  carbonScore   Float    // 0-100
+  estimatedCarbonKg Float
+  recommendation String  // APPROVE, WARN, BLOCK
+  reasons       String   // JSON array of reasons
+  deployed      Boolean  @default(false)
+  overriddenBy  String?  // human who overrode
+  createdAt     DateTime @default(now())
+
+  @@index([projectName])
+  @@index([recommendation])
+}
+
+// ─── Sustainability Scores ───────────────────────────────────
+model SustainabilityScore {
+  id            String   @id @default(cuid())
+  department    String
+  period        String
+  overallScore  Float    // 0-100
+  energyScore   Float
+  carbonScore   Float
+  wasteScore    Float
+  circularScore Float
+  complianceScore Float
+  rank          Int?     // department ranking
+  createdAt     DateTime @default(now())
+
+  @@unique([department, period])
+}
+
+// ─── Audit Log ───────────────────────────────────────────────
+model AuditLog {
+  id            String   @id @default(cuid())
+  timestamp     DateTime @default(now())
+  service       String
+  action        String
+  details       String?
+  actor         String   @default("system")
+
+  @@index([timestamp])
+  @@index([service, action])
+}

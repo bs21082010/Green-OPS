@@ -1,0 +1,39 @@
+{
+  "name": "green-ops-engine",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zero-Touch Green-Ops Engine — autonomous cloud sustainability optimization",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "services/*",
+    "web"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:scheduler\" \"npm run dev:services\" \"npm run dev:web\"",
+    "dev:services": "concurrently \"npm run dev -w services/discovery\" \"npm run dev -w services/optimizer\" \"npm run dev -w services/guardrails\" \"npm run dev -w services/reporter\"",
+    "dev:scheduler": "npm run dev -w services/scheduler",
+    "dev:web": "npm run dev -w web",
+    "build": "npm run build -w packages/shared && npm run build -w packages/database && npm run build -w services/* && npm run build -w web",
+    "db:generate": "npm run generate -w packages/database",
+    "db:migrate": "npm run migrate -w packages/database",
+    "db:seed": "npm run seed -w packages/database",
+    "scan:once": "npm run scan:once -w services/discovery",
+    "optimize:once": "npm run optimize:once -w services/optimizer",
+    "report:once": "npm run report:once -w services/reporter",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint . --ext .ts,.tsx",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "concurrently": "^9.1.0",
+    "eslint": "^9.15.0",
+    "typescript": "^5.7.0",
+    "vitest": "^2.1.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

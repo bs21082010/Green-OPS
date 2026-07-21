@@ -1,0 +1,23 @@
+{
+  "name": "@greenops/reporter",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "report:once": "tsx src/report-once.ts"
+  },
+  "dependencies": {
+    "@greenops/database": "workspace:*",
+    "@greenops/shared": "workspace:*",
+    "fastify": "^5.2.0",
+    "nodemailer": "^6.9.0"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "^6.4.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}

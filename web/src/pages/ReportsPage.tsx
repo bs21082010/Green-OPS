@@ -1,0 +1,142 @@
+import { useQuery } from '@tanstack/react-query';
+import { api, type ComplianceReport, type HardwareAsset, type SustainabilityScore } from '../lib/api.js';
+import { FileText, Recycle, Trophy, TrendingDown, AlertCircle } from 'lucide-react';
+
+export function ReportsPage() {
+  const { data: compliance, isLoading } = useQuery<ComplianceReport[]>({ queryKey: ['compliance'], queryFn: api.getCompliance });
+  const { data: hardware } = useQuery<HardwareAsset[]>({ queryKey: ['circular'], queryFn: api.getCircular });
+  const { data: scores } = useQuery<SustainabilityScore[]>({ queryKey: ['scores'], queryFn: () => api.getOverview().then((o: any) => o.circular ? [] : []) });
+
+  if (isLoading) return <div className="flex items-center justify-center h-full"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600" /></div>;
+
+  const statusColor: Record<string, string> = {
+    READY: 'bg-green-100 text-green-700',
+    DRAFT: 'bg-amber-100 text-amber-700',
+    SUBMITTED: 'bg-blue-100 text-blue-700',
+  };
+
+  const hwStatusColor: Record<string, string> = {
+    ACTIVE: 'bg-green-100 text-green-700',
+    REUSED: 'bg-blue-100 text-blue-700',
+    REFURBISHED: 'bg-purple-100 text-purple-700',
+    RECYCLED: 'bg-cyan-100 text-cyan-700',
+    E_WASTE: 'bg-red-100 text-red-700',
+  };
+
+  const totalEmbodied = (hardware ?? []).reduce((s, h) => s + h.embodiedCarbonKg, 0);
+  const totalRecycled = (hardware ?? []).reduce((s, h) => s + h.recycledKg, 0);
+  const totalEwaste = (hardware ?? []).reduce((s, h) => s + h.eWasteKg, 0);
+  const reusedCount = (hardware ?? []).filter(h => h.status === 'REUSED' || h.status === 'REFURBISHED').length;
+
+  return (
+    <div className="p-6 space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Compliance & Circular Economy</h1>
+        <p className="text-gray-500">ESG reporting, hardware lifecycle tracking, and regulatory compliance</p>
+      </div>
+
+      {/* ── Circular Economy Overview ──────────────────── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <div className="flex items-center gap-2 mb-1"><Recycle size={16} className="text-green-600" /><span className="text-xs text-gray-500">Total Assets</span></div>
+          <div className="text-2xl font-bold">{hardware?.length ?? 0}</div>
+        </div>
+        <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <div className="flex items-center gap-2 mb-1"><TrendingDown size={16} className="text-blue-600" /><span className="text-xs text-gray-500">Reused / Refurbished</span></div>
+          <div className="text-2xl font-bold text-blue-600">{reusedCount}</div>
+        </div>
+        <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <div className="flex items-center gap-2 mb-1"><Recycle size={16} className="text-cyan-600" /><span className="text-xs text-gray-500">Recycled (kg)</span></div>
+          <div className="text-2xl font-bold text-cyan-600">{totalRecycled}</div>
+        </div>
+        <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <div className="flex items-center gap-2 mb-1"><AlertCircle size={16} className="text-red-600" /><span className="text-xs text-gray-500">E-Waste (kg)</span></div>
+          <div className="text-2xl font-bold text-red-600">{totalEwaste}</div>
+        </div>
+      </div>
+
+      {/* ── Hardware Lifecycle Table ───────────────────── */}
+      <div className="bg-white rounded-xl border border-gray-200 p-5">
+        <h2 className="font-semibold text-gray-900 mb-4 flex items-center gap-2"><Recycle size={18} /> Hardware Lifecycle Inventory</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-gray-500 border-b bg-gray-50">
+                <th className="p-2">Asset</th>
+                <th className="p-2">Category</th>
+                <th className="p-2">Age</th>
+                <th className="p-2">Status</th>
+                <th className="p-2">Embodied CO₂</th>
+                <th className="p-2">Reuses</th>
+                <th className="p-2">Dept</th>
+                <th className="p-2">Location</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(hardware ?? []).map(h => (
+                <tr key={h.id} className="border-b last:border-0 hover:bg-gray-50">
+                  <td className="p-2">
+                    <div className="font-medium">{h.name}</div>
+                    <div className="text-xs text-gray-400">{h.assetTag} · {h.manufacturer} {h.model}</div>
+                  </td>
+                  <td className="p-2 text-xs">{h.category}</td>
+                  <td className="p-2 text-xs">{h.currentAge.toFixed(1)} yrs</td>
+                  <td className="p-2"><span className={`text-xs font-medium px-2 py-0.5 rounded-full ${hwStatusColor[h.status] ?? 'bg-gray-100 text-gray-600'}`}>{h.status}</span></td>
+                  <td className="p-2 text-xs">{h.embodiedCarbonKg} kg</td>
+                  <td className="p-2 text-xs">{h.reuseCount}</td>
+                  <td className="p-2 text-xs">{h.department ?? '—'}</td>
+                  <td className="p-2 text-xs">{h.location ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="mt-3 text-xs text-gray-500">Total embodied carbon across all assets: {totalEmbodied.toLocaleString()} kg CO₂</div>
+      </div>
+
+      {/* ── Compliance Reports ─────────────────────────── */}
+      <div className="bg-white rounded-xl border border-gray-200 p-5">
+        <h2 className="font-semibold text-gray-900 mb-4 flex items-center gap-2"><FileText size={18} /> Compliance Reports</h2>
+        <div className="space-y-3">
+          {(compliance ?? []).map(c => (
+            <div key={c.id} className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+              <div className="flex items-start justify-between">
+                <div>
+                  <div className="font-semibold">{c.title}</div>
+                  <div className="text-sm text-gray-500 mt-1">{c.framework} · {c.period}</div>
+                </div>
+                <span className={`text-xs font-medium px-2 py-1 rounded-full ${statusColor[c.complianceStatus] ?? 'bg-gray-100 text-gray-600'}`}>
+                  {c.complianceStatus}
+                </span>
+              </div>
+              <p className="text-sm text-gray-600 mt-2">{c.summary}</p>
+              <div className="mt-3 grid grid-cols-4 gap-3 text-center">
+                <div className="p-2 bg-white rounded border border-gray-200">
+                  <div className="text-sm font-bold">{c.totalCarbonKg.toFixed(1)}</div>
+                  <div className="text-xs text-gray-500">Total CO₂ (kg)</div>
+                </div>
+                <div className="p-2 bg-white rounded border border-gray-200">
+                  <div className="text-sm font-bold">{c.totalScope1Kg.toFixed(1)}</div>
+                  <div className="text-xs text-gray-500">Scope 1</div>
+                </div>
+                <div className="p-2 bg-white rounded border border-gray-200">
+                  <div className="text-sm font-bold">{c.totalScope2Kg.toFixed(1)}</div>
+                  <div className="text-xs text-gray-500">Scope 2</div>
+                </div>
+                <div className="p-2 bg-white rounded border border-gray-200">
+                  <div className="text-sm font-bold">{c.totalScope3Kg.toFixed(1)}</div>
+                  <div className="text-xs text-gray-500">Scope 3</div>
+                </div>
+              </div>
+              <div className="mt-2 flex gap-4 text-xs text-gray-500">
+                <span>Renewable: <b>{c.totalRenewablePct}%</b></span>
+                <span>Reduction vs prior: <b className={c.reductionPct > 0 ? 'text-green-600' : 'text-red-600'}>{c.reductionPct > 0 ? '-' : '+'}{Math.abs(c.reductionPct)}%</b></span>
+              </div>
+            </div>
+          ))}
+        </div>
+        {(compliance ?? []).length === 0 && <div className="text-center py-8 text-gray-400">No compliance reports generated yet.</div>}
+      </div>
+    </div>
+  );
+}

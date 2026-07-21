@@ -1,0 +1,25 @@
+{
+  "name": "@greenops/scheduler",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@greenops/database": "workspace:*",
+    "@greenops/shared": "workspace:*",
+    "@greenops/discovery": "workspace:*",
+    "@greenops/optimizer": "workspace:*",
+    "@greenops/reporter": "workspace:*",
+    "@greenops/guardrails": "workspace:*",
+    "cron": "^3.2.0",
+    "fastify": "^5.2.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}

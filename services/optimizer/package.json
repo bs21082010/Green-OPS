@@ -1,0 +1,23 @@
+{
+  "name": "@greenops/optimizer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "optimize:once": "tsx src/optimize-once.ts"
+  },
+  "dependencies": {
+    "@greenops/database": "workspace:*",
+    "@greenops/shared": "workspace:*",
+    "@greenops/discovery": "workspace:*",
+    "@greenops/guardrails": "workspace:*",
+    "fastify": "^5.2.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}
