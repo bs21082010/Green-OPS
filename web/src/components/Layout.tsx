@@ -26,7 +26,7 @@ export function Layout() {
     addNotification('cycle:start', { message: 'Full autonomous cycle initiated' });
     try {
       const result = await api.triggerFullCycle();
-      addNotification('cycle:complete', result);
+      addNotification('cycle:complete', result as Record<string, unknown>);
     } catch (err) {
       addNotification('error', { message: String(err) });
     } finally {

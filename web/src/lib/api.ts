@@ -110,7 +110,8 @@ export function connectWS(onEvent: (event: WSEvent) => void) {
   wsListeners.add(onEvent);
   if (ws && ws.readyState === WebSocket.OPEN) return;
   const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  ws = new WebSocket(`${protocol}//${location.hostname}:3000/ws`);
+  const wsPort = import.meta.env.PROD ? '' : ':3000';
+  ws = new WebSocket(`${protocol}//${location.hostname}${wsPort}/ws`);
   ws.onmessage = (msg) => {
     try { const e = JSON.parse(msg.data) as WSEvent; for (const l of wsListeners) l(e); } catch {}
   };

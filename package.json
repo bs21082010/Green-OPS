@@ -15,6 +15,7 @@
     "dev:scheduler": "npm run dev -w services/scheduler",
     "dev:web": "npm run dev -w web",
     "build": "npm run build -w packages/shared && npm run build -w packages/database && npm run build -w services/* && npm run build -w web",
+    "build:vercel": "npm run build -w packages/shared && npm run build -w packages/database && npm run build -w web",
     "db:generate": "npm run generate -w packages/database",
     "db:migrate": "npm run migrate -w packages/database",
     "db:seed": "npm run seed -w packages/database",
