@@ -161,7 +161,7 @@ export function DashboardPage() {
           <div className="grid grid-cols-1 xs:grid-cols-2 gap-2 max-h-64 overflow-y-auto">
             {(grid ?? []).sort((a, b) => a.carbonIntensity - b.carbonIntensity).map(r => (
               <div key={r.region} className={`p-2 rounded-lg border text-xs ${r.classification === 'VERY_GREEN' ? 'border-green-300 bg-green-50' : r.classification === 'GREEN' ? 'border-emerald-200 bg-emerald-50' : r.classification === 'MODERATE' ? 'border-amber-200 bg-amber-50' : 'border-red-200 bg-red-50'}`}>
-                <div className="font-medium">{r.name}</div>
+                <div className="font-medium truncate">{r.city}, {r.country}</div>
                 <div className="text-gray-500 mt-0.5">{r.carbonIntensity} gCO₂/kWh · {r.renewablePct}% renewable</div>
               </div>
             ))}
@@ -169,6 +169,7 @@ export function DashboardPage() {
           <div className="mt-3 flex flex-col xs:flex-row gap-1 xs:gap-4 text-xs text-gray-500">
             <span>🟢 Greenest: <b>{g.greenest.name}</b> ({g.greenest.intensity}g)</span>
             <span>🔴 Dirtiest: <b>{g.dirtiest.name}</b> ({g.dirtiest.intensity}g)</span>
+            <span>📍 <b>{grid?.length}</b> cities tracked worldwide</span>
           </div>
         </div>
 
