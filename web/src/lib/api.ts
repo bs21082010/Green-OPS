@@ -92,6 +92,8 @@ export interface AuditLog {
 }
 
 // ─── Mock Data (fallback when API is unavailable) ────────────
+import { WORLD_GRID } from './grid-data.js';
+
 const MOCK_RESOURCES: Resource[] = [
   { id: 'r1', externalId: 'i-0a1b2c3d', name: 'web-server-prod-01', provider: 'AWS', resourceType: 'EC2', service: 'Compute', region: 'us-east-1', environment: 'PRODUCTION', status: 'RUNNING', classification: 'EFFICIENT', wasteScore: 0.12, zombieScore: 0.1, idleScore: 0.08, greenScore: 53, monthlyCostUsd: 240, cpuUtilization: 62, carbonKgPerMonth: 171, energyKwhPerMonth: 450, regionCarbonIntensity: 380, renewableEnergyPct: 32 },
   { id: 'r2', externalId: 'i-0e5f6g7h', name: 'batch-worker-01', provider: 'AWS', resourceType: 'EC2', service: 'Compute', region: 'us-east-1', environment: 'DEVELOPMENT', status: 'RUNNING', classification: 'ZOMBIE', wasteScore: 0.96, zombieScore: 0.95, idleScore: 0.9, greenScore: 53, monthlyCostUsd: 180, cpuUtilization: 2, carbonKgPerMonth: 128.6, energyKwhPerMonth: 338, regionCarbonIntensity: 380, renewableEnergyPct: 32 },
@@ -185,87 +187,7 @@ const MOCK_OVERVIEW: OverviewData = {
   ],
 };
 
-const MOCK_GRID: GridRegion[] = [
-  // ── Europe ──────────────────────────────────────────────
-  { region: 'eu-north-1', name: 'Stockholm', city: 'Stockholm', state: 'Stockholm', country: 'Sweden', lat: 59.3, lng: 18.1, carbonIntensity: 12, renewablePct: 98, greenScore: 99, classification: 'VERY_GREEN' },
-  { region: 'northeurope', name: 'Dublin', city: 'Dublin', state: 'Leinster', country: 'Ireland', lat: 53.3, lng: -6.3, carbonIntensity: 15, renewablePct: 95, greenScore: 98, classification: 'VERY_GREEN' },
-  { region: 'eu-west-2', name: 'London', city: 'London', state: 'England', country: 'UK', lat: 51.5, lng: -0.1, carbonIntensity: 220, renewablePct: 42, greenScore: 73, classification: 'GREEN' },
-  { region: 'eu-west-3', name: 'Paris', city: 'Paris', state: 'Île-de-France', country: 'France', lat: 48.9, lng: 2.3, carbonIntensity: 65, renewablePct: 78, greenScore: 92, classification: 'VERY_GREEN' },
-  { region: 'eu-central-1', name: 'Frankfurt', city: 'Frankfurt', state: 'Hesse', country: 'Germany', lat: 50.1, lng: 8.7, carbonIntensity: 310, renewablePct: 42, greenScore: 61, classification: 'MODERATE' },
-  { region: 'eu-south-1', name: 'Milan', city: 'Milan', state: 'Lombardy', country: 'Italy', lat: 45.5, lng: 9.2, carbonIntensity: 290, renewablePct: 38, greenScore: 64, classification: 'MODERATE' },
-  { region: 'eu-south-2', name: 'Madrid', city: 'Madrid', state: 'Madrid', country: 'Spain', lat: 40.4, lng: -3.7, carbonIntensity: 195, renewablePct: 55, greenScore: 76, classification: 'GREEN' },
-  { region: 'westeurope', name: 'Amsterdam', city: 'Amsterdam', state: 'North Holland', country: 'Netherlands', lat: 52.4, lng: 4.9, carbonIntensity: 250, renewablePct: 52, greenScore: 69, classification: 'MODERATE' },
-  { region: 'northeurope-2', name: 'Oslo', city: 'Oslo', state: 'Oslo', country: 'Norway', lat: 59.9, lng: 10.8, carbonIntensity: 8, renewablePct: 99, greenScore: 99, classification: 'VERY_GREEN' },
-  { region: 'eu-central-2', name: 'Zurich', city: 'Zurich', state: 'Zurich', country: 'Switzerland', lat: 47.4, lng: 8.5, carbonIntensity: 18, renewablePct: 92, greenScore: 98, classification: 'VERY_GREEN' },
-  { region: 'eu-central-3', name: 'Vienna', city: 'Vienna', state: 'Vienna', country: 'Austria', lat: 48.2, lng: 16.4, carbonIntensity: 85, renewablePct: 82, greenScore: 89, classification: 'VERY_GREEN' },
-  { region: 'eu-north-2', name: 'Helsinki', city: 'Helsinki', state: 'Uusimaa', country: 'Finland', lat: 60.2, lng: 24.9, carbonIntensity: 35, renewablePct: 88, greenScore: 96, classification: 'VERY_GREEN' },
-  { region: 'eu-west-4', name: 'Copenhagen', city: 'Copenhagen', state: 'Capital Region', country: 'Denmark', lat: 55.7, lng: 12.6, carbonIntensity: 55, renewablePct: 85, greenScore: 93, classification: 'VERY_GREEN' },
-  { region: 'eu-south-3', name: 'Lisbon', city: 'Lisbon', state: 'Lisbon', country: 'Portugal', lat: 38.7, lng: -9.1, carbonIntensity: 140, renewablePct: 72, greenScore: 83, classification: 'GREEN' },
-  { region: 'eu-central-4', name: 'Prague', city: 'Prague', state: 'Prague', country: 'Czech Republic', lat: 50.1, lng: 14.4, carbonIntensity: 340, renewablePct: 30, greenScore: 58, classification: 'MODERATE' },
-  { region: 'eu-east-1', name: 'Warsaw', city: 'Warsaw', state: 'Masovia', country: 'Poland', lat: 52.2, lng: 21.0, carbonIntensity: 680, renewablePct: 15, greenScore: 15, classification: 'CARBON_HEAVY' },
-  { region: 'eu-east-2', name: 'Budapest', city: 'Budapest', state: 'Budapest', country: 'Hungary', lat: 47.5, lng: 19.0, carbonIntensity: 420, renewablePct: 22, greenScore: 48, classification: 'CARBON_HEAVY' },
-
-  // ── North America ───────────────────────────────────────
-  { region: 'ca-central-1', name: 'Montreal', city: 'Montreal', state: 'Quebec', country: 'Canada', lat: 45.5, lng: -73.6, carbonIntensity: 120, renewablePct: 80, greenScore: 85, classification: 'GREEN' },
-  { region: 'ca-west-1', name: 'Vancouver', city: 'Vancouver', state: 'British Columbia', country: 'Canada', lat: 49.3, lng: -123.1, carbonIntensity: 30, renewablePct: 92, greenScore: 96, classification: 'VERY_GREEN' },
-  { region: 'ca-east-1', name: 'Toronto', city: 'Toronto', state: 'Ontario', country: 'Canada', lat: 43.7, lng: -79.4, carbonIntensity: 80, renewablePct: 85, greenScore: 90, classification: 'VERY_GREEN' },
-  { region: 'us-west-2', name: 'Portland', city: 'Portland', state: 'Oregon', country: 'USA', lat: 45.5, lng: -122.7, carbonIntensity: 210, renewablePct: 62, greenScore: 74, classification: 'GREEN' },
-  { region: 'us-west-1', name: 'San Francisco', city: 'San Francisco', state: 'California', country: 'USA', lat: 37.8, lng: -122.4, carbonIntensity: 230, renewablePct: 56, greenScore: 71, classification: 'GREEN' },
-  { region: 'us-west-3', name: 'Seattle', city: 'Seattle', state: 'Washington', country: 'USA', lat: 47.6, lng: -122.3, carbonIntensity: 195, renewablePct: 65, greenScore: 76, classification: 'GREEN' },
-  { region: 'us-west-4', name: 'Los Angeles', city: 'Los Angeles', state: 'California', country: 'USA', lat: 34.1, lng: -118.2, carbonIntensity: 310, renewablePct: 38, greenScore: 61, classification: 'MODERATE' },
-  { region: 'us-west-5', name: 'Denver', city: 'Denver', state: 'Colorado', country: 'USA', lat: 39.7, lng: -104.9, carbonIntensity: 340, renewablePct: 42, greenScore: 58, classification: 'MODERATE' },
-  { region: 'us-central-1', name: 'Iowa', city: 'Des Moines', state: 'Iowa', country: 'USA', lat: 41.6, lng: -93.6, carbonIntensity: 350, renewablePct: 38, greenScore: 56, classification: 'MODERATE' },
-  { region: 'us-central-2', name: 'Dallas', city: 'Dallas', state: 'Texas', country: 'USA', lat: 32.8, lng: -96.8, carbonIntensity: 520, renewablePct: 22, greenScore: 35, classification: 'CARBON_HEAVY' },
-  { region: 'us-east-1', name: 'N. Virginia', city: 'Ashburn', state: 'Virginia', country: 'USA', lat: 39.0, lng: -77.5, carbonIntensity: 380, renewablePct: 32, greenScore: 53, classification: 'MODERATE' },
-  { region: 'us-east-2', name: 'Columbus', city: 'Columbus', state: 'Ohio', country: 'USA', lat: 39.9, lng: -83.0, carbonIntensity: 420, renewablePct: 18, greenScore: 48, classification: 'CARBON_HEAVY' },
-  { region: 'us-east-3', name: 'New York', city: 'New York City', state: 'New York', country: 'USA', lat: 40.7, lng: -74.0, carbonIntensity: 360, renewablePct: 28, greenScore: 55, classification: 'MODERATE' },
-  { region: 'us-south-1', name: 'Miami', city: 'Miami', state: 'Florida', country: 'USA', lat: 25.8, lng: -80.2, carbonIntensity: 480, renewablePct: 12, greenScore: 40, classification: 'CARBON_HEAVY' },
-  { region: 'us-south-2', name: 'Atlanta', city: 'Atlanta', state: 'Georgia', country: 'USA', lat: 33.7, lng: -84.4, carbonIntensity: 460, renewablePct: 18, greenScore: 43, classification: 'CARBON_HEAVY' },
-  { region: 'us-east-4', name: 'Boston', city: 'Boston', state: 'Massachusetts', country: 'USA', lat: 42.4, lng: -71.1, carbonIntensity: 320, renewablePct: 35, greenScore: 60, classification: 'MODERATE' },
-  { region: 'us-west-6', name: 'Phoenix', city: 'Phoenix', state: 'Arizona', country: 'USA', lat: 33.4, lng: -112.1, carbonIntensity: 490, renewablePct: 15, greenScore: 39, classification: 'CARBON_HEAVY' },
-  { region: 'us-central-3', name: 'Chicago', city: 'Chicago', state: 'Illinois', country: 'USA', lat: 41.9, lng: -87.6, carbonIntensity: 430, renewablePct: 20, greenScore: 46, classification: 'CARBON_HEAVY' },
-
-  // ── South America ───────────────────────────────────────
-  { region: 'sa-east-1', name: 'Sao Paulo', city: 'Sao Paulo', state: 'São Paulo', country: 'Brazil', lat: -23.5, lng: -46.6, carbonIntensity: 75, renewablePct: 85, greenScore: 91, classification: 'VERY_GREEN' },
-  { region: 'sa-east-2', name: 'Rio de Janeiro', city: 'Rio de Janeiro', state: 'Rio de Janeiro', country: 'Brazil', lat: -22.9, lng: -43.2, carbonIntensity: 90, renewablePct: 82, greenScore: 89, classification: 'VERY_GREEN' },
-  { region: 'sa-east-3', name: 'Buenos Aires', city: 'Buenos Aires', state: 'Buenos Aires', country: 'Argentina', lat: -34.6, lng: -58.4, carbonIntensity: 280, renewablePct: 32, greenScore: 65, classification: 'MODERATE' },
-  { region: 'sa-east-4', name: 'Santiago', city: 'Santiago', state: 'Santiago Metropolitan', country: 'Chile', lat: -33.5, lng: -70.7, carbonIntensity: 160, renewablePct: 58, greenScore: 80, classification: 'GREEN' },
-  { region: 'sa-east-5', name: 'Bogota', city: 'Bogota', state: 'Bogotá', country: 'Colombia', lat: 4.7, lng: -74.1, carbonIntensity: 190, renewablePct: 48, greenScore: 76, classification: 'GREEN' },
-  { region: 'sa-east-6', name: 'Lima', city: 'Lima', state: 'Lima', country: 'Peru', lat: -12.0, lng: -77.0, carbonIntensity: 240, renewablePct: 38, greenScore: 70, classification: 'GREEN' },
-
-  // ── Asia Pacific ─────────────────────────────────────────
-  { region: 'ap-northeast-1', name: 'Tokyo', city: 'Tokyo', state: 'Tokyo', country: 'Japan', lat: 35.7, lng: 139.7, carbonIntensity: 480, renewablePct: 22, greenScore: 40, classification: 'CARBON_HEAVY' },
-  { region: 'ap-northeast-2', name: 'Seoul', city: 'Seoul', state: 'Seoul', country: 'South Korea', lat: 37.6, lng: 127.0, carbonIntensity: 510, renewablePct: 18, greenScore: 36, classification: 'CARBON_HEAVY' },
-  { region: 'ap-northeast-3', name: 'Osaka', city: 'Osaka', state: 'Osaka', country: 'Japan', lat: 34.7, lng: 135.5, carbonIntensity: 460, renewablePct: 24, greenScore: 43, classification: 'CARBON_HEAVY' },
-  { region: 'ap-southeast-1', name: 'Singapore', city: 'Singapore', state: 'Singapore', country: 'Singapore', lat: 1.3, lng: 103.8, carbonIntensity: 490, renewablePct: 15, greenScore: 39, classification: 'CARBON_HEAVY' },
-  { region: 'ap-southeast-2', name: 'Sydney', city: 'Sydney', state: 'New South Wales', country: 'Australia', lat: -33.9, lng: 151.2, carbonIntensity: 530, renewablePct: 28, greenScore: 34, classification: 'CARBON_HEAVY' },
-  { region: 'ap-southeast-3', name: 'Melbourne', city: 'Melbourne', state: 'Victoria', country: 'Australia', lat: -37.8, lng: 144.9, carbonIntensity: 510, renewablePct: 30, greenScore: 36, classification: 'CARBON_HEAVY' },
-  { region: 'ap-southeast-4', name: 'Jakarta', city: 'Jakarta', state: 'Jakarta', country: 'Indonesia', lat: -6.2, lng: 106.8, carbonIntensity: 580, renewablePct: 10, greenScore: 28, classification: 'CARBON_HEAVY' },
-  { region: 'ap-southeast-5', name: 'Bangkok', city: 'Bangkok', state: 'Bangkok', country: 'Thailand', lat: 13.7, lng: 100.5, carbonIntensity: 440, renewablePct: 18, greenScore: 45, classification: 'CARBON_HEAVY' },
-  { region: 'ap-southeast-6', name: 'Manila', city: 'Manila', state: 'Metro Manila', country: 'Philippines', lat: 14.6, lng: 121.0, carbonIntensity: 560, renewablePct: 8, greenScore: 30, classification: 'CARBON_HEAVY' },
-  { region: 'ap-southeast-7', name: 'Ho Chi Minh', city: 'Ho Chi Minh City', state: 'Southeast', country: 'Vietnam', lat: 10.8, lng: 106.7, carbonIntensity: 470, renewablePct: 16, greenScore: 41, classification: 'CARBON_HEAVY' },
-  { region: 'ap-south-1', name: 'Mumbai', city: 'Mumbai', state: 'Maharashtra', country: 'India', lat: 19.1, lng: 72.9, carbonIntensity: 700, renewablePct: 12, greenScore: 13, classification: 'CARBON_HEAVY' },
-  { region: 'ap-south-2', name: 'New Delhi', city: 'New Delhi', state: 'Delhi', country: 'India', lat: 28.6, lng: 77.2, carbonIntensity: 650, renewablePct: 14, greenScore: 19, classification: 'CARBON_HEAVY' },
-  { region: 'ap-south-3', name: 'Bengaluru', city: 'Bengaluru', state: 'Karnataka', country: 'India', lat: 12.9, lng: 77.6, carbonIntensity: 580, renewablePct: 25, greenScore: 28, classification: 'CARBON_HEAVY' },
-  { region: 'ap-south-4', name: 'Chennai', city: 'Chennai', state: 'Tamil Nadu', country: 'India', lat: 13.1, lng: 80.3, carbonIntensity: 610, renewablePct: 20, greenScore: 24, classification: 'CARBON_HEAVY' },
-  { region: 'ap-east-1', name: 'Hong Kong', city: 'Hong Kong', state: 'Hong Kong', country: 'China', lat: 22.3, lng: 114.2, carbonIntensity: 550, renewablePct: 12, greenScore: 31, classification: 'CARBON_HEAVY' },
-  { region: 'ap-east-2', name: 'Shanghai', city: 'Shanghai', state: 'Shanghai', country: 'China', lat: 31.2, lng: 121.5, carbonIntensity: 590, renewablePct: 18, greenScore: 26, classification: 'CARBON_HEAVY' },
-  { region: 'ap-east-3', name: 'Beijing', city: 'Beijing', state: 'Beijing', country: 'China', lat: 39.9, lng: 116.4, carbonIntensity: 620, renewablePct: 15, greenScore: 23, classification: 'CARBON_HEAVY' },
-  { region: 'ap-east-4', name: 'Taipei', city: 'Taipei', state: 'Taipei', country: 'Taiwan', lat: 25.0, lng: 121.5, carbonIntensity: 480, renewablePct: 18, greenScore: 40, classification: 'CARBON_HEAVY' },
-
-  // ── Middle East & Africa ────────────────────────────────
-  { region: 'me-south-1', name: 'Dubai', city: 'Dubai', state: 'Dubai', country: 'UAE', lat: 25.2, lng: 55.3, carbonIntensity: 440, renewablePct: 8, greenScore: 45, classification: 'CARBON_HEAVY' },
-  { region: 'me-south-2', name: 'Abu Dhabi', city: 'Abu Dhabi', state: 'Abu Dhabi', country: 'UAE', lat: 24.5, lng: 54.4, carbonIntensity: 480, renewablePct: 6, greenScore: 40, classification: 'CARBON_HEAVY' },
-  { region: 'me-south-3', name: 'Riyadh', city: 'Riyadh', state: 'Riyadh', country: 'Saudi Arabia', lat: 24.7, lng: 46.7, carbonIntensity: 560, renewablePct: 2, greenScore: 30, classification: 'CARBON_HEAVY' },
-  { region: 'me-south-4', name: 'Tel Aviv', city: 'Tel Aviv', state: 'Tel Aviv', country: 'Israel', lat: 32.1, lng: 34.8, carbonIntensity: 400, renewablePct: 12, greenScore: 50, classification: 'MODERATE' },
-  { region: 'me-south-5', name: 'Istanbul', city: 'Istanbul', state: 'Istanbul', country: 'Turkey', lat: 41.0, lng: 28.9, carbonIntensity: 420, renewablePct: 18, greenScore: 48, classification: 'CARBON_HEAVY' },
-  { region: 'af-south-1', name: 'Cape Town', city: 'Cape Town', state: 'Western Cape', country: 'South Africa', lat: -33.9, lng: 18.4, carbonIntensity: 580, renewablePct: 12, greenScore: 28, classification: 'CARBON_HEAVY' },
-  { region: 'af-south-2', name: 'Johannesburg', city: 'Johannesburg', state: 'Gauteng', country: 'South Africa', lat: -26.2, lng: 28.0, carbonIntensity: 620, renewablePct: 8, greenScore: 23, classification: 'CARBON_HEAVY' },
-  { region: 'af-south-3', name: 'Nairobi', city: 'Nairobi', state: 'Nairobi', country: 'Kenya', lat: -1.3, lng: 36.8, carbonIntensity: 140, renewablePct: 72, greenScore: 83, classification: 'GREEN' },
-  { region: 'af-south-4', name: 'Lagos', city: 'Lagos', state: 'Lagos', country: 'Nigeria', lat: 6.5, lng: 3.4, carbonIntensity: 380, renewablePct: 18, greenScore: 53, classification: 'MODERATE' },
-  { region: 'af-south-5', name: 'Cairo', city: 'Cairo', state: 'Cairo', country: 'Egypt', lat: 30.0, lng: 31.2, carbonIntensity: 460, renewablePct: 12, greenScore: 43, classification: 'CARBON_HEAVY' },
-  { region: 'me-south-6', name: 'Doha', city: 'Doha', state: 'Doha', country: 'Qatar', lat: 25.3, lng: 51.5, carbonIntensity: 590, renewablePct: 3, greenScore: 26, classification: 'CARBON_HEAVY' },
-];
+const MOCK_GRID: GridRegion[] = WORLD_GRID;
 
 // ─── API Client ──────────────────────────────────────────────
 export const api = {
