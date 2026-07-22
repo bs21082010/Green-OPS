@@ -1,12 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, type OverviewData, type GridRegion } from '../lib/api.js';
-import { Leaf, Zap, Shield, TreePine, Globe, BarChart3, Clock, AlertTriangle, CheckCircle, XCircle, Activity } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { Leaf, Zap, Shield, TreePine, Globe, BarChart3, Clock, AlertTriangle, CheckCircle, XCircle, Activity, Search, MapPin, ChevronDown } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
 
 export function DashboardPage() {
   const [tickerCost, setTickerCost] = useState(0);
   const [tickerCarbon, setTickerCarbon] = useState(0);
   const [lastUpdated, setLastUpdated] = useState(Date.now());
+  const [locationSearch, setLocationSearch] = useState('');
+  const [selectedLocation, setSelectedLocation] = useState<GridRegion | null>(null);
 
   const { data: overview, isLoading } = useQuery<OverviewData>({
     queryKey: ['overview'],
@@ -157,14 +159,81 @@ export function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
         {/* ── Carbon Grid Map ──────────────────────────── */}
         <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5">
-          <h2 className="font-semibold text-gray-900 mb-4 flex items-center gap-2 text-sm sm:text-base"><Globe size={18} /> Live Carbon Grid <span className="text-xs text-green-500 font-normal">(refreshes every 10s)</span></h2>
+          <h2 className="font-semibold text-gray-900 mb-3 flex items-center gap-2 text-sm sm:text-base">
+            <Globe size={18} /> Live Carbon Grid
+            <span className="text-xs text-green-500 font-normal">(refreshes every 10s)</span>
+          </h2>
+
+          {/* Search + Selected Detail */}
+          <div className="relative mb-3">
+            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Search city, state, or country..."
+              value={locationSearch}
+              onChange={e => { setLocationSearch(e.target.value); setSelectedLocation(null); }}
+              className="w-full pl-8 pr-3 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-green-500 focus:border-green-500"
+            />
+          </div>
+
+          {selectedLocation && (
+            <div className={`mb-3 p-3 rounded-lg border text-sm ${selectedLocation.classification === 'VERY_GREEN' ? 'border-green-300 bg-green-50' : selectedLocation.classification === 'GREEN' ? 'border-emerald-200 bg-emerald-50' : selectedLocation.classification === 'MODERATE' ? 'border-amber-200 bg-amber-50' : 'border-red-200 bg-red-50'}`}>
+              <div className="flex items-start justify-between">
+                <div>
+                  <div className="font-semibold flex items-center gap-1">
+                    <MapPin size={14} className="text-gray-500" />
+                    {selectedLocation.city}, {selectedLocation.state ? `${selectedLocation.state}, ` : ''}{selectedLocation.country}
+                  </div>
+                  <div className="text-xs text-gray-500 mt-0.5">Region: {selectedLocation.region}</div>
+                </div>
+                <span className={`text-xs font-semibold px-2 py-0.5 rounded ${selectedLocation.classification === 'VERY_GREEN' ? 'bg-green-200 text-green-800' : selectedLocation.classification === 'GREEN' ? 'bg-emerald-200 text-emerald-800' : selectedLocation.classification === 'MODERATE' ? 'bg-amber-200 text-amber-800' : 'bg-red-200 text-red-800'}`}>
+                  {selectedLocation.classification.replace('_', ' ')}
+                </span>
+              </div>
+              <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+                <div className="bg-white/60 rounded p-1.5">
+                  <div className="text-lg font-bold">{selectedLocation.carbonIntensity}</div>
+                  <div className="text-[10px] text-gray-500">gCO₂/kWh</div>
+                </div>
+                <div className="bg-white/60 rounded p-1.5">
+                  <div className="text-lg font-bold">{selectedLocation.renewablePct}%</div>
+                  <div className="text-[10px] text-gray-500">Renewable</div>
+                </div>
+                <div className="bg-white/60 rounded p-1.5">
+                  <div className="text-lg font-bold">{selectedLocation.greenScore}</div>
+                  <div className="text-[10px] text-gray-500">Green Score</div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Filtered Grid */}
           <div className="grid grid-cols-1 xs:grid-cols-2 gap-2 max-h-64 overflow-y-auto">
-            {(grid ?? []).sort((a, b) => a.carbonIntensity - b.carbonIntensity).map(r => (
-              <div key={r.region} className={`p-2 rounded-lg border text-xs ${r.classification === 'VERY_GREEN' ? 'border-green-300 bg-green-50' : r.classification === 'GREEN' ? 'border-emerald-200 bg-emerald-50' : r.classification === 'MODERATE' ? 'border-amber-200 bg-amber-50' : 'border-red-200 bg-red-50'}`}>
+            {(grid ?? [])
+              .sort((a, b) => a.carbonIntensity - b.carbonIntensity)
+              .filter(r => {
+                if (!locationSearch) return true;
+                const q = locationSearch.toLowerCase();
+                return r.city.toLowerCase().includes(q)
+                    || (r.state && r.state.toLowerCase().includes(q))
+                    || r.country.toLowerCase().includes(q)
+                    || r.name.toLowerCase().includes(q)
+                    || r.region.toLowerCase().includes(q);
+              })
+              .map(r => (
+              <div key={r.region}
+                onClick={() => setSelectedLocation(r)}
+                className={`p-2 rounded-lg border text-xs cursor-pointer transition-all hover:scale-[1.02] ${selectedLocation?.region === r.region ? 'ring-2 ring-green-500' : ''} ${r.classification === 'VERY_GREEN' ? 'border-green-300 bg-green-50' : r.classification === 'GREEN' ? 'border-emerald-200 bg-emerald-50' : r.classification === 'MODERATE' ? 'border-amber-200 bg-amber-50' : 'border-red-200 bg-red-50'}`}>
                 <div className="font-medium truncate">{r.city}, {r.country}</div>
                 <div className="text-gray-500 mt-0.5">{r.carbonIntensity} gCO₂/kWh · {r.renewablePct}% renewable</div>
               </div>
             ))}
+            {locationSearch && (grid ?? []).filter(r => {
+              const q = locationSearch.toLowerCase();
+              return r.city.toLowerCase().includes(q) || (r.state && r.state.toLowerCase().includes(q)) || r.country.toLowerCase().includes(q) || r.name.toLowerCase().includes(q) || r.region.toLowerCase().includes(q);
+            }).length === 0 && (
+              <div className="col-span-2 text-center text-gray-400 text-xs py-8">No locations match "{locationSearch}"</div>
+            )}
           </div>
           <div className="mt-3 flex flex-col xs:flex-row gap-1 xs:gap-4 text-xs text-gray-500">
             <span>🟢 Greenest: <b>{g.greenest.name}</b> ({g.greenest.intensity}g)</span>
