@@ -15,7 +15,8 @@ for (const loc of worldGrid) {
   const inten = Math.max(5, loc.carbonIntensity + Math.round((Math.random() - 0.5) * 20));
   const ren = Math.min(100, Math.max(0, loc.renewablePct + Math.round((Math.random() - 0.5) * 10)));
   const k = loc.region;
-  output += `  '${k}': { intensity: ${inten}, renewable: ${ren}, name: '${loc.name}', city: '${loc.city}', state: '${loc.state}', country: '${loc.country}', lat: ${loc.lat}, lng: ${loc.lng} },\n`;
+  const esc = s => s.replace(/'/g, "\\'");
+  output += `  '${k}': { intensity: ${inten}, renewable: ${ren}, name: '${esc(loc.name)}', city: '${esc(loc.city)}', state: '${esc(loc.state)}', country: '${esc(loc.country)}', lat: ${loc.lat}, lng: ${loc.lng} },\n`;
 }
 output += '};\n\nexport { GRID };\n';
 
