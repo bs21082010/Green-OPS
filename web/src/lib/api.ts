@@ -40,8 +40,8 @@ export interface OverviewData {
   circular: { active: number; reused: number; recycled: number; reuseRate: string };
   budgets: Array<{ dept: string; budget: number; used: number; pct: string; hard: boolean }>;
   grid: { greenest: { region: string; name: string; intensity: number }; dirtiest: { region: string; name: string; intensity: number }; avgIntensity: number };
-  recentGates: Array<{ projectName: string; carbonScore: number; recommendation: string; reasons: string }>;
-  scheduler: Array<{ name: string; desc: string; cron: string }>;
+  recentGates: Array<DeploymentGate>;
+  scheduler: Array<{ name: string; desc: string; cron: string; running?: boolean; lastRun?: number | null; nextRun?: string | null; totalRuns?: number; lastDuration?: number | null }>;
 }
 
 export interface Resource {
@@ -172,18 +172,18 @@ const MOCK_OVERVIEW: OverviewData = {
     avgIntensity: 313,
   },
   recentGates: [
-    { projectName: 'batch-processor', carbonScore: 15, recommendation: 'BLOCK', reasons: 'Exceeds carbon budget by 300%' },
-    { projectName: 'auth-service', carbonScore: 78, recommendation: 'APPROVE', reasons: 'Within carbon budget' },
-    { projectName: 'data-pipeline', carbonScore: 55, recommendation: 'WARN', reasons: 'Moderate carbon impact' },
-    { projectName: 'web-frontend', carbonScore: 85, recommendation: 'APPROVE', reasons: 'Efficient container' },
-    { projectName: 'ml-training-pipeline', carbonScore: 25, recommendation: 'BLOCK', reasons: 'High-GPU region' },
+    { id: 'g1', projectName: 'batch-processor', branch: 'feat/v2', commitSha: 'u6v7w8x', carbonScore: 15, estimatedCarbonKg: 88.7, recommendation: 'BLOCK', reasons: '["Exceeds carbon budget by 300%","Production deployment blocked","No energy efficiency plan"]', deployed: false, createdAt: new Date().toISOString() },
+    { id: 'g2', projectName: 'auth-service', branch: 'main', commitSha: 'q3r4s5t', carbonScore: 78, estimatedCarbonKg: 2.1, recommendation: 'APPROVE', reasons: '["Within carbon budget","Serverless preferred"]', deployed: true, createdAt: new Date().toISOString() },
+    { id: 'g3', projectName: 'data-pipeline', branch: 'staging', commitSha: 'm0n1o2p', carbonScore: 55, estimatedCarbonKg: 12.5, recommendation: 'WARN', reasons: '["Moderate carbon impact","Consider green region"]', deployed: false, createdAt: new Date().toISOString() },
+    { id: 'g4', projectName: 'web-frontend', branch: 'main', commitSha: 'i7j8k9l', carbonScore: 85, estimatedCarbonKg: 1.2, recommendation: 'APPROVE', reasons: '["Efficient container","Low resource profile"]', deployed: true, createdAt: new Date().toISOString() },
+    { id: 'g5', projectName: 'ml-training-pipeline', branch: 'feat/gpu', commitSha: 'e4f5g6h', carbonScore: 25, estimatedCarbonKg: 45.2, recommendation: 'BLOCK', reasons: '["High-GPU region","Carbon budget exceeded"]', deployed: false, createdAt: new Date().toISOString() },
   ],
   scheduler: [
-    { name: 'Carbon-Aware Scheduler', desc: 'Shifts workloads to greenest grid', cron: '0 */4 * * *' },
-    { name: 'Waste Terminator', desc: 'Kills zombie/idle cloud resources', cron: '0 * * * *' },
-    { name: 'GHG Calculator', desc: 'Scope 1/2/3 emissions from cloud APIs', cron: '0 0 * * *' },
-    { name: 'Compliance Reporter', desc: 'CSRD/SEC/TCFD auto-generation', cron: '0 8 1 * *' },
-    { name: 'Circular Tracker', desc: 'Hardware lifecycle & e-waste', cron: '0 6 * * 1' },
+    { name: 'Carbon-Aware Scheduler', desc: 'Shifts workloads to greenest grid', cron: '0 */4 * * *', running: false, lastRun: null, nextRun: null, totalRuns: 0 },
+    { name: 'Waste Terminator', desc: 'Kills zombie/idle cloud resources', cron: '0 * * * *', running: false, lastRun: null, nextRun: null, totalRuns: 0 },
+    { name: 'GHG Calculator', desc: 'Scope 1/2/3 emissions from cloud APIs', cron: '0 0 * * *', running: false, lastRun: null, nextRun: null, totalRuns: 0 },
+    { name: 'Compliance Reporter', desc: 'CSRD/SEC/TCFD auto-generation', cron: '0 8 1 * *', running: false, lastRun: null, nextRun: null, totalRuns: 0 },
+    { name: 'Circular Tracker', desc: 'Hardware lifecycle & e-waste', cron: '0 6 * * 1', running: false, lastRun: null, nextRun: null, totalRuns: 0 },
   ],
 };
 

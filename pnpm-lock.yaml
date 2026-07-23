@@ -8,12 +8,18 @@ importers:
 
   .:
     devDependencies:
+      '@types/cron':
+        specifier: ^2.4.0
+        version: 2.4.3
       '@types/node':
         specifier: ^22.0.0
         version: 22.20.1
       concurrently:
         specifier: ^9.1.0
         version: 9.2.4
+      cron:
+        specifier: ^3.5.0
+        version: 3.5.0
       eslint:
         specifier: ^9.15.0
         version: 9.39.5(jiti@2.7.0)(supports-color@8.1.1)
@@ -66,6 +72,9 @@ importers:
       nodemailer:
         specifier: ^6.9.0
         version: 6.10.1
+      world-cities-json:
+        specifier: ^1.0.1
+        version: 1.0.1
       ws:
         specifier: ^8.21.1
         version: 8.21.1
@@ -1203,6 +1212,10 @@ packages:
 
   '@types/babel__traverse@7.28.0':
     resolution: {integrity: sha512-8PvcXf70gTDZBgt9ptxJ8elBeBjcLOAcOtoO/mPJjtji1+CdGbHgm77om1GrsPxsiE+uXIpNSK64UYaIwQXd4Q==}
+
+  '@types/cron@2.4.3':
+    resolution: {integrity: sha512-ViRBkoZD9Rk0hGeMdd2GHGaOaZuH9mDmwsE5/Zo53Ftwcvh7h9VJc8lIt2wdgEwS4EW5lbtTX6vlE0idCLPOyA==}
+    deprecated: This is a stub types definition. cron provides its own type definitions, so you do not need this installed.
 
   '@types/d3-array@3.2.2':
     resolution: {integrity: sha512-hOLWVbm7uRza0BYXpIIW5pxfrKe0W+D5lrFiAEYR+pb6w3N2SwSMaJbXdUfSEv+dT4MfHBLtn5js0LAWaO6otw==}
@@ -2599,6 +2612,9 @@ packages:
     resolution: {integrity: sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA==}
     engines: {node: '>=0.10.0'}
 
+  world-cities-json@1.0.1:
+    resolution: {integrity: sha512-mUM3bCqAkYfUhIs/MSWbQblsqh9DAsBZgJEyy0JiASHtwbeeMuANFmgwClLUXUCStt+eYbNiB4EOeN4sIdL3pQ==}
+
   wrap-ansi@7.0.0:
     resolution: {integrity: sha512-YVGIj2kamLSTxw6NsZjoBxfSwsn0ycdesmc4p+Q21c5zPuZ1pl+NfxVdxPtdHvmNVOQ6XSYG4AUtyt/Fi7D16Q==}
     engines: {node: '>=10'}
@@ -3460,6 +3476,10 @@ snapshots:
   '@types/babel__traverse@7.28.0':
     dependencies:
       '@babel/types': 7.29.7
+
+  '@types/cron@2.4.3':
+    dependencies:
+      cron: 3.5.0
 
   '@types/d3-array@3.2.2': {}
 
@@ -4872,6 +4892,8 @@ snapshots:
       stackback: 0.0.2
 
   word-wrap@1.2.5: {}
+
+  world-cities-json@1.0.1: {}
 
   wrap-ansi@7.0.0:
     dependencies:

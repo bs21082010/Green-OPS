@@ -28,8 +28,10 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@types/cron": "^2.4.0",
     "@types/node": "^22.0.0",
     "concurrently": "^9.1.0",
+    "cron": "^3.5.0",
     "eslint": "^9.15.0",
     "typescript": "^5.7.0",
     "vitest": "^2.1.0"

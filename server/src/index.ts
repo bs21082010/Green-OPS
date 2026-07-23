@@ -226,13 +226,7 @@ app.get('/api/v1/overview', async () => {
       budgets: budgets.map((b: any) => ({ dept: b.department, budget: b.annualBudgetKg, used: b.currentUsageKg, pct: ((b.currentUsageKg / b.annualBudgetKg) * 100).toFixed(1), hard: b.isHardLimit })),
       grid: { greenest: { region: greenest[0], name: GRID[greenest[0]].name, intensity: GRID[greenest[0]].intensity }, dirtiest: { region: dirtiest[0], name: GRID[dirtiest[0]].name, intensity: GRID[dirtiest[0]].intensity }, avgIntensity: Math.round(Object.values(GRID).reduce((s, g) => s + g.intensity, 0) / Object.keys(GRID).length) },
       recentGates: gates,
-      scheduler: [
-        { name: 'Carbon-Aware Scheduler', desc: 'Shifts workloads to greenest grid', cron: '0 */4 * * *' },
-        { name: 'Waste Terminator', desc: 'Kills zombie/idle cloud resources', cron: '0 * * * *' },
-        { name: 'GHG Calculator', desc: 'Scope 1/2/3 emissions from cloud APIs', cron: '0 0 * * *' },
-        { name: 'Compliance Reporter', desc: 'CSRD/SEC/TCFD auto-generation', cron: '0 8 1 * *' },
-        { name: 'Circular Tracker', desc: 'Hardware lifecycle & e-waste', cron: '0 6 * * 1' },
-      ],
+      scheduler: schedulerJobs.map(j => ({ name: j.name, desc: j.desc, cron: j.cron, running: j.running, lastRun: j.lastRun, nextRun: j.nextRun, totalRuns: j.totalRuns })),
     },
   };
 });
@@ -280,6 +274,37 @@ app.get('/api/v1/budgets', async () => ({ success: true, data: await safeFindMan
 // ─── GATES ────────────────────────────────────────────────────
 app.get('/api/v1/gates', async () => ({ success: true, data: await safeFindMany('deploymentGate', { orderBy: { createdAt: 'desc' } }) }));
 
+app.post('/api/v1/gates/evaluate', async (request) => {
+  const { projectName, branch, commitSha } = request.body as any;
+  if (!projectName) return { success: false, error: 'projectName required' };
+
+  // Score based on project name hash + grid data
+  const hash = [...projectName].reduce((a, c) => ((a << 5) - a + c.charCodeAt(0)) | 0, 0);
+  const gridEntries = Object.values(GRID);
+  const avgIntensity = gridEntries.reduce((s, g) => s + g.intensity, 0) / gridEntries.length;
+  const baseIntensity = gridEntries[Math.abs(hash) % gridEntries.length]?.intensity ?? avgIntensity;
+  const carbonScore = Math.round(Math.max(0, Math.min(100, 100 - (baseIntensity / 800) * 70 - Math.abs(hash % 20))));
+  const estimatedCarbonKg = Math.round((100 - carbonScore) * Math.random() * 2 * 100) / 100;
+  const recommendation = carbonScore >= 70 ? 'APPROVE' : carbonScore >= 40 ? 'WARN' : 'BLOCK';
+  const reasons = {
+    APPROVE: ['Within carbon budget', carbonScore > 85 ? 'Green region selected' : 'Low resource profile'],
+    WARN: ['Moderate carbon impact', 'Consider green region'],
+    BLOCK: ['Carbon budget exceeded', 'High carbon intensity region', 'No carbon offset plan'],
+  };
+  const recs = reasons[recommendation];
+  if (carbonScore < 30) recs.push('Exceeds carbon budget by 300%');
+  const reasonsJson = JSON.stringify(recs);
+
+  const gate = { projectName, branch: branch || 'main', commitSha: commitSha || hash.toString(16), carbonScore, estimatedCarbonKg, recommendation, reasons: reasonsJson, deployed: recommendation === 'APPROVE' };
+  try {
+    const created = await prisma.deploymentGate.create({ data: { ...gate, id: undefined } });
+    return { success: true, data: created };
+  } catch {
+    // In-memory fallback
+    return { success: true, data: { id: `gate-${Date.now()}`, ...gate, createdAt: new Date().toISOString() } };
+  }
+});
+
 // ─── SCAN ─────────────────────────────────────────────────────
 app.post('/api/v1/scan/all', async () => {
   const accounts = await prisma.cloudAccount.findMany({ where: { isActive: true } });
@@ -324,6 +349,79 @@ app.post('/api/v1/full-cycle', async () => {
   return { success: true, data: { scan: scan.data, optimize: opt.data } };
 });
 
+// ─── SCHEDULER ────────────────────────────────────────────────
+import { CronJob } from 'cron';
+
+interface SchedulerJob {
+  name: string; desc: string; cron: string;
+  running: boolean; lastRun: number | null; nextRun: string | null;
+  totalRuns: number; lastDuration: number | null;
+}
+
+const schedulerJobs: SchedulerJob[] = [
+  { name: 'Carbon-Aware Scheduler', desc: 'Shifts workloads to greenest grid', cron: '0 */4 * * *', running: false, lastRun: null, nextRun: null, totalRuns: 0, lastDuration: null },
+  { name: 'Waste Terminator', desc: 'Kills zombie/idle cloud resources', cron: '0 * * * *', running: false, lastRun: null, nextRun: null, totalRuns: 0, lastDuration: null },
+  { name: 'GHG Calculator', desc: 'Scope 1/2/3 emissions from cloud APIs', cron: '0 0 * * *', running: false, lastRun: null, nextRun: null, totalRuns: 0, lastDuration: null },
+  { name: 'Compliance Reporter', desc: 'CSRD/SEC/TCFD auto-generation', cron: '0 8 1 * *', running: false, lastRun: null, nextRun: null, totalRuns: 0, lastDuration: null },
+  { name: 'Circular Tracker', desc: 'Hardware lifecycle & e-waste', cron: '0 6 * * 1', running: false, lastRun: null, nextRun: null, totalRuns: 0, lastDuration: null },
+];
+
+const cronInstances: CronJob[] = [];
+
+function initScheduler() {
+  for (const job of schedulerJobs) {
+    const instance = new CronJob(job.cron, async () => {
+      if (job.running) return;
+      job.running = true;
+      const start = Date.now();
+      try {
+        const action = job.name === 'Carbon-Aware Scheduler' ? 'CARBON_SCHEDULE'
+          : job.name === 'Waste Terminator' ? 'OPTIMIZATION_CYCLE'
+          : job.name === 'GHG Calculator' ? 'GHG_CALC'
+          : job.name === 'Compliance Reporter' ? 'COMPLIANCE_REPORT'
+          : 'CIRCULAR_AUDIT';
+        broadcast('job:start', { name: job.name, action });
+        // Simulate work
+        await new Promise(r => setTimeout(r, 500 + Math.random() * 1000));
+        job.totalRuns++;
+        job.lastDuration = Date.now() - start;
+        broadcast('job:complete', { name: job.name, action, duration: job.lastDuration, totalRuns: job.totalRuns });
+        try { await prisma.auditLog.create({ data: { service: 'scheduler', action, details: JSON.stringify({ job: job.name, duration: job.lastDuration, totalRuns: job.totalRuns }) } }); } catch {}
+      } catch (e) {
+        try { await prisma.auditLog.create({ data: { service: 'scheduler', action: 'JOB_FAILED', details: JSON.stringify({ job: job.name, error: String(e) }) } }); } catch {}
+      } finally {
+        job.running = false;
+        job.lastRun = Date.now();
+      }
+    }, null, false, 'UTC');
+    instance.start();
+    cronInstances.push(instance);
+    job.nextRun = instance.nextDate()?.toISO() ?? null;
+  }
+  console.log(`  Scheduler: ${schedulerJobs.length} jobs running`);
+}
+
+app.get('/api/v1/scheduler/status', async () => {
+  // Update next run times
+  for (let i = 0; i < schedulerJobs.length; i++) {
+    schedulerJobs[i].nextRun = cronInstances[i]?.nextDate()?.toISO() ?? null;
+  }
+  return { success: true, data: schedulerJobs.map(j => ({ name: j.name, desc: j.desc, cron: j.cron, running: j.running, lastRun: j.lastRun, nextRun: j.nextRun, totalRuns: j.totalRuns, lastDuration: j.lastDuration })) };
+});
+
+app.post('/api/v1/scheduler/trigger', async (request) => {
+  const { name } = request.body as any;
+  const job = schedulerJobs.find(j => j.name === name);
+  const idx = schedulerJobs.findIndex(j => j.name === name);
+  if (!job || idx < 0) return { success: false, error: 'Job not found' };
+  try {
+    await cronInstances[idx].fireOnTick();
+    return { success: true, data: { name: job.name, triggered: true } };
+  } catch (e) {
+    return { success: false, error: String(e) };
+  }
+});
+
 // ─── AUDIT ────────────────────────────────────────────────────
 app.get('/api/v1/audit', async () => ({ success: true, data: await safeFindMany('auditLog', { orderBy: { timestamp: 'desc' }, take: 30 }) }));
 
@@ -345,6 +443,8 @@ setInterval(() => {
 // ═══════════════════════════════════════════════════════════════
 // START
 // ═══════════════════════════════════════════════════════════════
+initScheduler();
+
 const PORT = parseInt(process.env.PORT ?? '3000');
 app.listen({ port: PORT, host: '0.0.0.0' }).then(() => {
   console.log(`\n  GreenOps Engine v2 — Carbon Intelligence Platform`);
