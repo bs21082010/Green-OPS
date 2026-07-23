@@ -190,10 +190,18 @@ const MOCK_OVERVIEW: OverviewData = {
 const MOCK_GRID: GridRegion[] = WORLD_GRID;
 
 // ─── API Client ──────────────────────────────────────────────
+export interface CitySearchResult {
+  region: string; name: string; city: string; state: string; country: string;
+  lat: number; lng: number; population: number; capital: string;
+  carbonIntensity: number | null; renewablePct: number | null;
+  greenScore: number | null; classification: string | null; inGrid: boolean;
+}
+
 export const api = {
   getOverview: () => fetchAPI<OverviewData>('/overview', undefined, MOCK_OVERVIEW),
   getResources: (params?: string) => fetchAPI<{ data: Resource[]; total: number }>(`/resources${params ? `?${params}` : ''}`, undefined, { data: MOCK_RESOURCES, total: MOCK_RESOURCES.length }),
   getGrid: () => fetchAPI<GridRegion[]>('/grid', undefined, MOCK_GRID),
+  searchCities: (q: string) => fetchAPI<CitySearchResult[]>(`/cities/search?q=${encodeURIComponent(q)}`, undefined, []),
   getGuardrails: () => fetchAPI<GuardrailRule[]>('/guardrails', undefined, MOCK_GUARDRAILS),
   getCompliance: () => fetchAPI<ComplianceReport[]>('/compliance', undefined, MOCK_COMPLIANCE),
   getCircular: () => fetchAPI<HardwareAsset[]>('/circular', undefined, MOCK_CIRCULAR),

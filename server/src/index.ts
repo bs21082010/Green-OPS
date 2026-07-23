@@ -101,6 +101,79 @@ app.get('/', async () => ({
 
 app.get('/health', async () => ({ status: 'ok', mode: 'greenops-v2', wsClients: clients.size }));
 
+// ─── CITY SEARCH ─────────────────────────────────────────────
+import { readFileSync } from 'fs';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
+
+const __serverDir = dirname(fileURLToPath(import.meta.url));
+let citiesCache: any[] | null = null;
+
+function loadCities() {
+  if (citiesCache) return citiesCache;
+  try {
+    citiesCache = JSON.parse(readFileSync(join(__serverDir, '..', 'node_modules', 'world-cities-json', 'data', 'cities.json'), 'utf-8'));
+  } catch {
+    try {
+      citiesCache = JSON.parse(readFileSync(join(__serverDir, '..', '..', 'node_modules', 'world-cities-json', 'data', 'cities.json'), 'utf-8'));
+    } catch {
+      citiesCache = [];
+    }
+  }
+  console.log(`  Cities DB: ${citiesCache.length} cities loaded`);
+  return citiesCache;
+}
+
+app.get('/api/v1/cities/search', async (request) => {
+  const q = (request.query as any).q?.trim();
+  if (!q || q.length < 1) return { success: true, data: [] };
+
+  const allCities = loadCities();
+  const query = q.toLowerCase();
+  const MAX_RESULTS = 50;
+
+  // Match by city_ascii, admin_name, or country (prefix/indexOf)
+  const matches = [];
+  for (const c of allCities) {
+    if (matches.length >= MAX_RESULTS) break;
+    const cityOk = c.city_ascii && c.city_ascii.toLowerCase().includes(query);
+    const stateOk = c.admin_name && c.admin_name.toLowerCase().includes(query);
+    const countryOk = c.country && c.country.toLowerCase().includes(query);
+    if (!cityOk && !stateOk && !countryOk) continue;
+
+    const gridEntry = GRID[c.region] || Object.values(GRID).find((g: any) =>
+      g.city.toLowerCase() === c.city_ascii.toLowerCase() && g.country.toLowerCase() === c.country.toLowerCase()
+    );
+
+    matches.push({
+      region: c.region || `ext-${c.id || Math.random().toString(36).slice(2)}`,
+      name: c.city_ascii,
+      city: c.city_ascii,
+      state: c.admin_name || '',
+      country: c.country,
+      lat: parseFloat(c.lat),
+      lng: parseFloat(c.lng),
+      population: parseInt(c.population || '0'),
+      capital: c.capital || '',
+      carbonIntensity: gridEntry ? Math.round(gridEntry.intensity + (Math.sin(Date.now() / 60000) * 15 + Math.random() * 5)) : null,
+      renewablePct: gridEntry ? Math.min(100, Math.max(0, Math.round(gridEntry.renewable + Math.random() * 3 - 1.5))) : null,
+      greenScore: gridEntry ? Math.round(Math.max(0, Math.min(100, 100 - gridEntry.intensity / 8))) : null,
+      classification: gridEntry ? (gridEntry.intensity < 100 ? 'VERY_GREEN' : gridEntry.intensity < 250 ? 'GREEN' : gridEntry.intensity < 400 ? 'MODERATE' : 'CARBON_HEAVY') : null,
+      inGrid: !!gridEntry,
+    });
+  }
+
+  // Sort: exact matches first, then by population
+  matches.sort((a, b) => {
+    const aExact = a.city.toLowerCase() === query ? 1 : 0;
+    const bExact = b.city.toLowerCase() === query ? 1 : 0;
+    if (aExact !== bExact) return bExact - aExact;
+    return (b.population || 0) - (a.population || 0);
+  });
+
+  return { success: true, data: matches.slice(0, MAX_RESULTS) };
+});
+
 // ─── GRID: real-time carbon intensity map ──────────────────────
 app.get('/api/v1/grid', async () => {
   const regions = Object.entries(GRID).map(([region, data]) => {
