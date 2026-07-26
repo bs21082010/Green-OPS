@@ -102,59 +102,98 @@ app.get('/', async () => ({
 app.get('/health', async () => ({ status: 'ok', mode: 'greenops-v2', wsClients: clients.size }));
 
 // ─── CITY SEARCH ─────────────────────────────────────────────
-import { readFileSync } from 'fs';
-import { join, dirname } from 'path';
-import { fileURLToPath } from 'url';
+import allCities from 'all-the-cities';
 
-const __serverDir = dirname(fileURLToPath(import.meta.url));
-let citiesCache: any[] | null = null;
+const ISO_TO_COUNTRY: Record<string, string> = {
+  'AF': 'Afghanistan', 'AL': 'Albania', 'DZ': 'Algeria', 'AD': 'Andorra', 'AO': 'Angola',
+  'AG': 'Antigua and Barbuda', 'AR': 'Argentina', 'AM': 'Armenia', 'AU': 'Australia', 'AT': 'Austria',
+  'AZ': 'Azerbaijan', 'BS': 'Bahamas', 'BH': 'Bahrain', 'BD': 'Bangladesh', 'BB': 'Barbados',
+  'BY': 'Belarus', 'BE': 'Belgium', 'BZ': 'Belize', 'BJ': 'Benin', 'BT': 'Bhutan',
+  'BO': 'Bolivia', 'BA': 'Bosnia and Herzegovina', 'BW': 'Botswana', 'BR': 'Brazil', 'BN': 'Brunei',
+  'BG': 'Bulgaria', 'BF': 'Burkina Faso', 'BI': 'Burundi', 'KH': 'Cambodia', 'CM': 'Cameroon',
+  'CA': 'Canada', 'CV': 'Cabo Verde', 'CF': 'Central African Republic', 'TD': 'Chad', 'CL': 'Chile',
+  'CN': 'China', 'CO': 'Colombia', 'KM': 'Comoros', 'CG': 'Congo', 'CD': 'DR Congo',
+  'CR': 'Costa Rica', 'CI': "Côte d'Ivoire", 'HR': 'Croatia', 'CU': 'Cuba', 'CY': 'Cyprus',
+  'CZ': 'Czech Republic', 'DK': 'Denmark', 'DJ': 'Djibouti', 'DM': 'Dominica', 'DO': 'Dominican Republic',
+  'TL': 'East Timor', 'EC': 'Ecuador', 'EG': 'Egypt', 'SV': 'El Salvador', 'GQ': 'Equatorial Guinea',
+  'ER': 'Eritrea', 'EE': 'Estonia', 'SZ': 'Eswatini', 'ET': 'Ethiopia', 'FJ': 'Fiji',
+  'FI': 'Finland', 'FR': 'France', 'GA': 'Gabon', 'GM': 'Gambia', 'GE': 'Georgia',
+  'DE': 'Germany', 'GH': 'Ghana', 'GR': 'Greece', 'GD': 'Grenada', 'GT': 'Guatemala',
+  'GN': 'Guinea', 'GW': 'Guinea-Bissau', 'GY': 'Guyana', 'HT': 'Haiti', 'HN': 'Honduras',
+  'HU': 'Hungary', 'IS': 'Iceland', 'IN': 'India', 'ID': 'Indonesia', 'IR': 'Iran',
+  'IQ': 'Iraq', 'IE': 'Ireland', 'IL': 'Israel', 'IT': 'Italy', 'JM': 'Jamaica',
+  'JP': 'Japan', 'JO': 'Jordan', 'KZ': 'Kazakhstan', 'KE': 'Kenya', 'KI': 'Kiribati',
+  'KW': 'Kuwait', 'KG': 'Kyrgyzstan', 'LA': 'Laos', 'LV': 'Latvia', 'LB': 'Lebanon',
+  'LS': 'Lesotho', 'LR': 'Liberia', 'LY': 'Libya', 'LI': 'Liechtenstein', 'LT': 'Lithuania',
+  'LU': 'Luxembourg', 'MG': 'Madagascar', 'MW': 'Malawi', 'MY': 'Malaysia', 'MV': 'Maldives',
+  'ML': 'Mali', 'MT': 'Malta', 'MH': 'Marshall Islands', 'MR': 'Mauritania', 'MU': 'Mauritius',
+  'MX': 'Mexico', 'FM': 'Micronesia', 'MD': 'Moldova', 'MC': 'Monaco', 'MN': 'Mongolia',
+  'ME': 'Montenegro', 'MA': 'Morocco', 'MZ': 'Mozambique', 'MM': 'Myanmar', 'NA': 'Namibia',
+  'NR': 'Nauru', 'NP': 'Nepal', 'NL': 'Netherlands', 'NZ': 'New Zealand', 'NI': 'Nicaragua',
+  'NE': 'Niger', 'NG': 'Nigeria', 'KP': 'North Korea', 'MK': 'North Macedonia', 'NO': 'Norway',
+  'OM': 'Oman', 'PK': 'Pakistan', 'PW': 'Palau', 'PS': 'Palestine', 'PA': 'Panama',
+  'PG': 'Papua New Guinea', 'PY': 'Paraguay', 'PE': 'Peru', 'PH': 'Philippines', 'PL': 'Poland',
+  'PT': 'Portugal', 'QA': 'Qatar', 'RO': 'Romania', 'RU': 'Russia', 'RW': 'Rwanda',
+  'KN': 'St. Kitts and Nevis', 'LC': 'Saint Lucia', 'VC': 'St. Vincent and the Grenadines', 'WS': 'Samoa',
+  'SM': 'San Marino', 'ST': 'São Tomé and Príncipe', 'SA': 'Saudi Arabia', 'SN': 'Senegal', 'RS': 'Serbia',
+  'SC': 'Seychelles', 'SL': 'Sierra Leone', 'SG': 'Singapore', 'SK': 'Slovakia', 'SI': 'Slovenia',
+  'SB': 'Solomon Islands', 'SO': 'Somalia', 'ZA': 'South Africa', 'KR': 'South Korea', 'SS': 'South Sudan',
+  'ES': 'Spain', 'LK': 'Sri Lanka', 'SD': 'Sudan', 'SR': 'Suriname', 'SE': 'Sweden',
+  'CH': 'Switzerland', 'SY': 'Syria', 'TW': 'Taiwan', 'TJ': 'Tajikistan', 'TZ': 'Tanzania',
+  'TH': 'Thailand', 'TG': 'Togo', 'TO': 'Tonga', 'TT': 'Trinidad and Tobago', 'TN': 'Tunisia',
+  'TR': 'Turkey', 'TM': 'Turkmenistan', 'TV': 'Tuvalu', 'UG': 'Uganda', 'UA': 'Ukraine',
+  'AE': 'United Arab Emirates', 'GB': 'United Kingdom', 'US': 'United States',
+  'UY': 'Uruguay', 'UZ': 'Uzbekistan', 'VU': 'Vanuatu', 'VA': 'Holy See', 'VE': 'Venezuela',
+  'VN': 'Vietnam', 'YE': 'Yemen', 'ZM': 'Zambia', 'ZW': 'Zimbabwe',
+  'GF': 'French Guiana', 'EH': 'Western Sahara',
+};
 
-function loadCities() {
-  if (citiesCache) return citiesCache;
-  try {
-    citiesCache = JSON.parse(readFileSync(join(__serverDir, '..', 'node_modules', 'world-cities-json', 'data', 'cities.json'), 'utf-8'));
-  } catch {
-    try {
-      citiesCache = JSON.parse(readFileSync(join(__serverDir, '..', '..', 'node_modules', 'world-cities-json', 'data', 'cities.json'), 'utf-8'));
-    } catch {
-      citiesCache = [];
-    }
+function normalize(str: string) {
+  return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+let citiesInit = false;
+function ensureCities() {
+  if (!citiesInit) {
+    console.log(`  Cities DB: ${allCities.length} cities loaded (all-the-cities)`);
+    citiesInit = true;
   }
-  console.log(`  Cities DB: ${citiesCache.length} cities loaded`);
-  return citiesCache;
 }
 
 app.get('/api/v1/cities/search', async (request) => {
   const q = (request.query as any).q?.trim();
   if (!q || q.length < 1) return { success: true, data: [] };
 
-  const allCities = loadCities();
-  const query = q.toLowerCase();
+  ensureCities();
+  const query = normalize(q);
   const MAX_RESULTS = 50;
 
-  // Match by city_ascii, admin_name, or country (prefix/indexOf)
   const matches = [];
-  for (const c of allCities) {
+  for (const c of allCities as any[]) {
     if (matches.length >= MAX_RESULTS) break;
-    const cityOk = c.city_ascii && c.city_ascii.toLowerCase().includes(query);
-    const stateOk = c.admin_name && c.admin_name.toLowerCase().includes(query);
-    const countryOk = c.country && c.country.toLowerCase().includes(query);
-    if (!cityOk && !stateOk && !countryOk) continue;
+    const name = c.name || '';
+    const normalized = normalize(name);
+    const altName = c.altName ? normalize(c.altName) : '';
+    if (!normalized.includes(query) && !altName.includes(query)) continue;
 
-    const gridEntry = GRID[c.region] || Object.values(GRID).find((g: any) =>
-      g.city.toLowerCase() === c.city_ascii.toLowerCase() && g.country.toLowerCase() === c.country.toLowerCase()
+    const countryName = ISO_TO_COUNTRY[c.country] || c.country;
+    const lat = c.loc?.coordinates?.[1] ?? 0;
+    const lng = c.loc?.coordinates?.[0] ?? 0;
+
+    const gridEntry = Object.values(GRID).find((g: any) =>
+      normalize(g.city) === normalized && g.country === countryName
     );
 
     matches.push({
-      region: c.region || `ext-${c.id || Math.random().toString(36).slice(2)}`,
-      name: c.city_ascii,
-      city: c.city_ascii,
-      state: c.admin_name || '',
-      country: c.country,
-      lat: parseFloat(c.lat),
-      lng: parseFloat(c.lng),
-      population: parseInt(c.population || '0'),
-      capital: c.capital || '',
+      region: `ext-${c.cityId || Math.random().toString(36).slice(2)}`,
+      name,
+      city: name,
+      state: '',
+      country: countryName,
+      lat,
+      lng,
+      population: c.population || 0,
+      capital: '',
       carbonIntensity: gridEntry ? Math.round(gridEntry.intensity + (Math.sin(Date.now() / 60000) * 15 + Math.random() * 5)) : null,
       renewablePct: gridEntry ? Math.min(100, Math.max(0, Math.round(gridEntry.renewable + Math.random() * 3 - 1.5))) : null,
       greenScore: gridEntry ? Math.round(Math.max(0, Math.min(100, 100 - gridEntry.intensity / 8))) : null,
@@ -163,10 +202,9 @@ app.get('/api/v1/cities/search', async (request) => {
     });
   }
 
-  // Sort: exact matches first, then by population
   matches.sort((a, b) => {
-    const aExact = a.city.toLowerCase() === query ? 1 : 0;
-    const bExact = b.city.toLowerCase() === query ? 1 : 0;
+    const aExact = normalize(a.city) === query ? 1 : 0;
+    const bExact = normalize(b.city) === query ? 1 : 0;
     if (aExact !== bExact) return bExact - aExact;
     return (b.population || 0) - (a.population || 0);
   });
