@@ -179,9 +179,12 @@ app.get('/api/v1/cities/search', async (request) => {
   const db2 = getDb();
   if (!db2) return { success: true, data: [] };
 
-  const query = normalizeQuery(q);
-  const pattern = `%${query}%`;
-  const rows = db2.prepare(`SELECT name, ascii, country, state, lat, lng, population FROM cities WHERE ascii LIKE ? OR LOWER(name) LIKE ? ORDER BY population DESC LIMIT 50`).all(pattern, pattern);
+  const parts = q.split(',').map((s: string) => normalizeQuery(s.trim())).filter(Boolean);
+  const cityQuery = parts[0] || '';
+  if (cityQuery.length < 1) return { success: true, data: [] };
+
+  const pattern = `%${cityQuery}%`;
+  const rows = db2.prepare('SELECT name, ascii, country, state, lat, lng, population FROM cities WHERE (ascii LIKE ? OR LOWER(name) LIKE ?) ORDER BY population DESC LIMIT 50').all(pattern, pattern);
 
   const results = rows.map((r: any) => ({
     region: `geo-${r.ascii?.substring(0, 10) || ''}-${r.country || ''}`,
