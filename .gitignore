@@ -10,3 +10,9 @@ coverage/
 
 .vercel
 .env*
+
+# GeoNames dataset (large files, regenerated via scripts/)
+server/src/data/allCountries.txt
+server/src/data/allCountries.zip
+server/src/data/cities.ndjson
+server/src/data/cities.db

@@ -40,6 +40,5 @@
     "node": ">=20.0.0"
   },
   "dependencies": {
-    "all-the-cities": "^3.1.0"
   }
 }

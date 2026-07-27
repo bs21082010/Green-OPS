@@ -102,7 +102,13 @@ app.get('/', async () => ({
 app.get('/health', async () => ({ status: 'ok', mode: 'greenops-v2', wsClients: clients.size }));
 
 // ─── CITY SEARCH ─────────────────────────────────────────────
-import allCities from 'all-the-cities';
+import Database from 'better-sqlite3';
+import { existsSync } from 'fs';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
+
+const __serverDir = dirname(fileURLToPath(import.meta.url));
+const DB_PATH = join(__serverDir, 'data', 'cities.db');
 
 const ISO_TO_COUNTRY: Record<string, string> = {
   'AF': 'Afghanistan', 'AL': 'Albania', 'DZ': 'Algeria', 'AD': 'Andorra', 'AO': 'Angola',
@@ -148,68 +154,53 @@ const ISO_TO_COUNTRY: Record<string, string> = {
   'GF': 'French Guiana', 'EH': 'Western Sahara',
 };
 
-function normalize(str: string) {
-  return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+let db: any = null;
+function getDb() {
+  if (!db) {
+    try {
+      if (!existsSync(DB_PATH)) { console.error('  Cities DB not found at', DB_PATH); return null; }
+      db = new Database(DB_PATH, { readonly: true });
+      db.pragma('cache_size = -800000');
+      const r = db.prepare('SELECT COUNT(*) as c FROM cities').get();
+      console.log(`  Cities DB: ${r.c} rows (GeoNames 5.2M)`);
+    } catch (e) { console.error('  Failed to open cities DB:', e); return null; }
+  }
+  return db;
 }
 
-let citiesInit = false;
-function ensureCities() {
-  if (!citiesInit) {
-    console.log(`  Cities DB: ${allCities.length} cities loaded (all-the-cities)`);
-    citiesInit = true;
-  }
+function normalizeQuery(s: string) {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
 app.get('/api/v1/cities/search', async (request) => {
-  const q = (request.query as any).q?.trim();
-  if (!q || q.length < 1) return { success: true, data: [] };
+  const q = (request.query as any).q?.trim() || '';
+  if (q.length < 1) return { success: true, data: [] };
 
-  ensureCities();
-  const query = normalize(q);
-  const MAX_RESULTS = 50;
+  const db2 = getDb();
+  if (!db2) return { success: true, data: [] };
 
-  const matches = [];
-  for (const c of allCities as any[]) {
-    if (matches.length >= MAX_RESULTS) break;
-    const name = c.name || '';
-    const normalized = normalize(name);
-    const altName = c.altName ? normalize(c.altName) : '';
-    if (!normalized.includes(query) && !altName.includes(query)) continue;
+  const query = normalizeQuery(q);
+  const pattern = `%${query}%`;
+  const rows = db2.prepare(`SELECT name, ascii, country, state, lat, lng, population FROM cities WHERE ascii LIKE ? OR LOWER(name) LIKE ? ORDER BY population DESC LIMIT 50`).all(pattern, pattern);
 
-    const countryName = ISO_TO_COUNTRY[c.country] || c.country;
-    const lat = c.loc?.coordinates?.[1] ?? 0;
-    const lng = c.loc?.coordinates?.[0] ?? 0;
+  const results = rows.map((r: any) => ({
+    region: `geo-${r.ascii?.substring(0, 10) || ''}-${r.country || ''}`,
+    name: r.name || '',
+    city: r.name || '',
+    state: r.state || '',
+    country: ISO_TO_COUNTRY[r.country] || r.country || '',
+    lat: r.lat || 0,
+    lng: r.lng || 0,
+    population: r.population || 0,
+    capital: '',
+    carbonIntensity: null,
+    renewablePct: null,
+    greenScore: null,
+    classification: null,
+    inGrid: false,
+  }));
 
-    const gridEntry = Object.values(GRID).find((g: any) =>
-      normalize(g.city) === normalized && g.country === countryName
-    );
-
-    matches.push({
-      region: `ext-${c.cityId || Math.random().toString(36).slice(2)}`,
-      name,
-      city: name,
-      state: '',
-      country: countryName,
-      lat,
-      lng,
-      population: c.population || 0,
-      capital: '',
-      carbonIntensity: gridEntry ? Math.round(gridEntry.intensity + (Math.sin(Date.now() / 60000) * 15 + Math.random() * 5)) : null,
-      renewablePct: gridEntry ? Math.min(100, Math.max(0, Math.round(gridEntry.renewable + Math.random() * 3 - 1.5))) : null,
-      greenScore: gridEntry ? Math.round(Math.max(0, Math.min(100, 100 - gridEntry.intensity / 8))) : null,
-      classification: gridEntry ? (gridEntry.intensity < 100 ? 'VERY_GREEN' : gridEntry.intensity < 250 ? 'GREEN' : gridEntry.intensity < 400 ? 'MODERATE' : 'CARBON_HEAVY') : null,
-      inGrid: !!gridEntry,
-    });
-  }
-
-  matches.sort((a, b) => {
-    const aExact = normalize(a.city) === query ? 1 : 0;
-    const bExact = normalize(b.city) === query ? 1 : 0;
-    if (aExact !== bExact) return bExact - aExact;
-    return (b.population || 0) - (a.population || 0);
-  });
-
-  return { success: true, data: matches.slice(0, MAX_RESULTS) };
+  return { success: true, data: results };
 });
 
 // ─── GRID: real-time carbon intensity map ──────────────────────
