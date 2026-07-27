@@ -184,16 +184,15 @@ export function DashboardPage() {
                 if (v.length < 1) { setSearchResults([]); return; }
                 setSearching(true);
                 searchTimer.current = setTimeout(async () => {
+                  const q = v.toLowerCase();
+                  const fallbackGrid = () => (grid ?? []).filter(r =>
+                    r.city.toLowerCase().includes(q) || (r.state && r.state.toLowerCase().includes(q)) || r.country.toLowerCase().includes(q)
+                  ).map(r => ({ ...r, population: 0, capital: '', inGrid: true }));
                   try {
                     const res = await api.searchCities(v);
-                    setSearchResults(res ?? []);
+                    setSearchResults((res && res.length > 0) ? res : fallbackGrid());
                   } catch {
-                    // Fallback: filter local grid
-                    const q = v.toLowerCase();
-                    const local = (grid ?? []).filter(r =>
-                      r.city.toLowerCase().includes(q) || (r.state && r.state.toLowerCase().includes(q)) || r.country.toLowerCase().includes(q)
-                    ).map(r => ({ ...r, population: 0, capital: '', inGrid: true }));
-                    setSearchResults(local);
+                    setSearchResults(fallbackGrid());
                   }
                   setSearching(false);
                 }, 200);
