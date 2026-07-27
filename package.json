@@ -25,7 +25,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint . --ext .ts,.tsx",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "geonames:import-postal": "node scripts/build-postal-codes.mjs"
   },
   "devDependencies": {
     "@types/cron": "^2.4.0",
@@ -40,5 +41,6 @@
     "node": ">=20.0.0"
   },
   "dependencies": {
+    "better-sqlite3": "^13.0.1"
   }
 }

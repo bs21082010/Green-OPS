@@ -184,24 +184,51 @@ app.get('/api/v1/cities/search', async (request) => {
   if (cityQuery.length < 1) return { success: true, data: [] };
 
   const pattern = `%${cityQuery}%`;
-  const rows = db2.prepare('SELECT name, ascii, country, state, lat, lng, population FROM cities WHERE (ascii LIKE ? OR LOWER(name) LIKE ?) ORDER BY population DESC LIMIT 50').all(pattern, pattern);
+  const results: any[] = [];
 
-  const results = rows.map((r: any) => ({
-    region: `geo-${r.ascii?.substring(0, 10) || ''}-${r.country || ''}`,
-    name: r.name || '',
-    city: r.name || '',
-    state: r.state || '',
-    country: ISO_TO_COUNTRY[r.country] || r.country || '',
-    lat: r.lat || 0,
-    lng: r.lng || 0,
-    population: r.population || 0,
-    capital: '',
-    carbonIntensity: null,
-    renewablePct: null,
-    greenScore: null,
-    classification: null,
-    inGrid: false,
-  }));
+  // City name search
+  const cityRows = db2.prepare('SELECT name, ascii, country, state, lat, lng, population FROM cities WHERE (ascii LIKE ? OR LOWER(name) LIKE ?) ORDER BY population DESC LIMIT 50').all(pattern, pattern);
+  for (const r of cityRows as any[]) {
+    results.push({
+      region: `geo-${(r.ascii || '').substring(0, 10)}-${r.country || ''}`,
+      name: r.name || '',
+      city: r.name || '',
+      state: r.state || '',
+      country: ISO_TO_COUNTRY[r.country] || r.country || '',
+      lat: r.lat || 0,
+      lng: r.lng || 0,
+      population: r.population || 0,
+      capital: '',
+      carbonIntensity: null,
+      renewablePct: null,
+      greenScore: null,
+      classification: null,
+      inGrid: false,
+    });
+  }
+
+  // Postal code search (if query has digits)
+  if (/\d/.test(cityQuery)) {
+    const zipRows = db2.prepare('SELECT code, place, country, state, district, lat, lng FROM postalcodes WHERE code LIKE ? ORDER BY code ASC LIMIT 20').all(pattern);
+    for (const r of zipRows as any[]) {
+      results.push({
+        region: `zip-${r.code}-${r.country || ''}`,
+        name: `${r.place} (${r.code})`,
+        city: r.place || '',
+        state: r.state || '',
+        country: ISO_TO_COUNTRY[r.country] || r.country || '',
+        lat: r.lat || 0,
+        lng: r.lng || 0,
+        population: 0,
+        capital: '',
+        carbonIntensity: null,
+        renewablePct: null,
+        greenScore: null,
+        classification: null,
+        inGrid: false,
+      });
+    }
+  }
 
   return { success: true, data: results };
 });
