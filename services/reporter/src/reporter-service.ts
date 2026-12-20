@@ -447,7 +447,7 @@ export class AutonomousReporter {
   }
 
   private getEmailRecipients(): string[] {
-    const recipients = process.env.REPORT_RECIPEINTS;
+    const recipients = process.env.REPORT_RECIPIENTS || process.env.REPORT_RECIPEINTS;
     return recipients ? recipients.split(',').map((e) => e.trim()) : [];
   }
 }

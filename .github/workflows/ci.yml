@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Validate JSON and Nginx configs
+        run: |
+          node -e '
+            const fs = require("fs");
+            const files = ["package.json", "vercel.json", "tsconfig.base.json", "web/package.json", "server/package.json"];
+            for (const f of files) { JSON.parse(fs.readFileSync(f, "utf8")); }
+            const n = fs.readFileSync("infrastructure/docker/nginx.conf", "utf8");
+            if ((n.match(/\{/g)||[]).length !== (n.match(/\}/g)||[]).length) throw new Error("Unbalanced nginx.conf");
+            console.log("Config checks passed");
+          '
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Build web workspace
+        run: pnpm build:vercel

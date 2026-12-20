@@ -1,5 +1,3 @@
-version: '3.9'
-
 services:
   postgres:
     image: postgres:16-alpine
@@ -123,7 +121,7 @@ services:
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
-      REPORT_RECIPEINTS: ${REPORT_RECIPEINTS:-}
+      REPORT_RECIPIENTS: ${REPORT_RECIPIENTS:-}
       REPORT_CC: ${REPORT_CC:-}
     depends_on:
       postgres:

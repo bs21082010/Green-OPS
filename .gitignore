@@ -10,6 +10,8 @@ coverage/
 
 .vercel
 .env*
+!.env.example
+*.tsbuildinfo
 
 # GeoNames dataset (large files, regenerated via scripts/)
 server/src/data/allCountries.txt

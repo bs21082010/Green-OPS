@@ -1,1 +1,0 @@
-{"root":["./src/app.tsx","./src/main.tsx","./src/components/layout.tsx","./src/hooks/usewebsocket.ts","./src/lib/api.ts","./src/lib/grid-data.ts","./src/pages/dashboardpage.tsx","./src/pages/guardrailspage.tsx","./src/pages/reportspage.tsx","./src/pages/resourcespage.tsx"],"version":"5.9.3"}
